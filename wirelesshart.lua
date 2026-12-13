@@ -392,6 +392,109 @@ f.dec_payload          = ProtoField.bytes("wihart.nwk.decrypted", "decrypted pay
 f.dec_status           = ProtoField.string("wihart.nwk.decrypt_status", "decryption")
 f.cmd_id               = ProtoField.uint16("wihart.cmd", "HART command", base.DEC)
 
+-- Transport layer + aggregated-command fields (v1.1 command dissection).
+f.tp_byte   = ProtoField.uint8("wihart.tp", "transport byte", base.HEX)
+f.tp_ack    = ProtoField.uint8("wihart.tp.ack", "acknowledged", base.DEC, { [0] = "no", [1] = "yes" }, 0x80)
+f.tp_resp   = ProtoField.uint8("wihart.tp.response", "response", base.DEC, { [0] = "request", [1] = "response" }, 0x40)
+f.tp_bcast  = ProtoField.uint8("wihart.tp.broadcast", "broadcast", base.DEC, { [0] = "no", [1] = "yes" }, 0x20)
+f.tp_seq    = ProtoField.uint8("wihart.tp.seq", "sequence number", base.DEC, nil, 0x1F)
+f.dev_status = ProtoField.uint8("wihart.devstatus", "device status", base.HEX)
+f.ext_status = ProtoField.uint8("wihart.extstatus", "extended device status", base.HEX)
+f.cmd_len   = ProtoField.uint8("wihart.cmd.len", "data length", base.DEC)
+f.cmd_rc    = ProtoField.uint8("wihart.cmd.rc", "response code", base.DEC)
+f.cmd_data  = ProtoField.bytes("wihart.cmd.data", "command data")
+-- 769 Read Join Status
+f.c769_mode = ProtoField.uint8("wihart.c769.mode", "wireless mode (Common Table 51)", base.DEC, nil, 0x0F)
+f.c769_js   = ProtoField.uint16("wihart.c769.joinstatus", "join status (Common Table 52)", base.HEX)
+f.c769_nbr  = ProtoField.uint8("wihart.c769.neighbors", "available neighbors", base.DEC)
+f.c769_adv  = ProtoField.uint8("wihart.c769.advpkts", "advertising packets received", base.DEC)
+f.c769_att  = ProtoField.uint8("wihart.c769.attempts", "join attempts", base.DEC)
+f.c769_rt   = ProtoField.uint32("wihart.c769.retrytimer", "join retry timer (1/32 ms)", base.DEC)
+f.c769_st   = ProtoField.uint32("wihart.c769.searchtimer", "network search timer (1/32 ms)", base.DEC)
+-- 780 Report Neighbor Health List
+f.c780_idx  = ProtoField.uint8("wihart.c780.index", "neighbor table index", base.DEC)
+f.c780_cnt  = ProtoField.uint8("wihart.c780.entries", "neighbor entries", base.DEC)
+f.c780_total = ProtoField.uint8("wihart.c780.total", "total neighbors", base.DEC)
+f.c780_nick = ProtoField.uint16("wihart.c780.nick", "neighbor nickname", base.HEX, nickname)
+f.c780_flags = ProtoField.uint8("wihart.c780.flags", "neighbor flags (Common Table 59)", base.HEX)
+f.c780_rsl  = ProtoField.int8("wihart.c780.rsl", "mean RSL (dBm)", base.DEC)
+f.c780_txto = ProtoField.uint16("wihart.c780.txto", "packets transmitted to", base.DEC)
+f.c780_fail = ProtoField.uint16("wihart.c780.failed", "failed transmits (no ACK)", base.DEC)
+f.c780_rxfr = ProtoField.uint16("wihart.c780.rxfrom", "packets received from", base.DEC)
+-- 961 Write Network (Data-Link) Key
+f.c961_key  = ProtoField.bytes("wihart.c961.key", "network (data-link) key")
+f.c961_exec = ProtoField.bytes("wihart.c961.exec", "execution time (ASN)")
+-- 962 Write Device Nickname
+f.c962_nick = ProtoField.uint16("wihart.c962.nick", "nickname", base.HEX)
+-- 963 Write/Modify Session
+f.c963_type = ProtoField.uint8("wihart.c963.type", "session type (Common Table 48)", base.DEC)
+f.c963_nick = ProtoField.uint16("wihart.c963.nick", "peer nickname", base.HEX, nickname)
+f.c963_uid  = ProtoField.bytes("wihart.c963.uid", "peer unique ID")
+f.c963_ctr  = ProtoField.uint32("wihart.c963.counter", "peer nonce counter")
+f.c963_key  = ProtoField.bytes("wihart.c963.key", "session key")
+f.c963_last = ProtoField.uint8("wihart.c963.last", "reserved / sessions remaining", base.DEC)
+f.c963_exec = ProtoField.bytes("wihart.c963.exec", "execution time (ASN)")
+-- 965 Write/Modify Superframe
+f.c965_sfid = ProtoField.uint8("wihart.c965.sfid", "superframe ID", base.DEC)
+f.c965_slots = ProtoField.uint16("wihart.c965.slots", "number of slots", base.DEC)
+f.c965_flags = ProtoField.uint8("wihart.c965.flags", "superframe mode flags (Common Table 47)", base.HEX)
+f.c965_last = ProtoField.uint8("wihart.c965.last", "reserved / superframes remaining", base.DEC)
+f.c965_exec = ProtoField.bytes("wihart.c965.exec", "execution time (ASN)")
+-- 967 Add Link / 968 Delete Link
+f.cL_sfid   = ProtoField.uint8("wihart.link.sfid", "superframe ID", base.DEC)
+f.cL_slot   = ProtoField.uint16("wihart.link.slot", "slot number", base.DEC)
+f.cL_choff  = ProtoField.uint8("wihart.link.choffset", "channel offset", base.DEC)
+f.cL_nick   = ProtoField.uint16("wihart.link.nick", "neighbor nickname", base.HEX, nickname)
+f.cL_opts   = ProtoField.uint8("wihart.link.options", "link options (Common Table 46)", base.HEX)
+f.cL_type   = ProtoField.uint8("wihart.link.type", "link type (Common Table 45)", base.DEC)
+f.cL_rem    = ProtoField.uint16("wihart.link.remaining", "link entries remaining", base.DEC)
+-- 0 Read Unique Identifier (HCF_SPEC-127)
+f.c0_exp     = ProtoField.uint8("wihart.c0.expansion", "expansion (254)", base.DEC)
+f.c0_devtype = ProtoField.uint16("wihart.c0.devtype", "expanded device type (Common Table 1)", base.HEX)
+f.c0_minpreq = ProtoField.uint8("wihart.c0.minpre_req", "min request preambles", base.DEC)
+f.c0_hartrev = ProtoField.uint8("wihart.c0.hartrev", "HART major revision", base.DEC)
+f.c0_devrev  = ProtoField.uint8("wihart.c0.devrev", "device revision", base.DEC)
+f.c0_swrev   = ProtoField.uint8("wihart.c0.swrev", "software revision", base.DEC)
+f.c0_hwrev   = ProtoField.uint8("wihart.c0.hwrev", "hardware revision", base.DEC, nil, 0xF8)
+f.c0_sig     = ProtoField.uint8("wihart.c0.signaling", "physical signaling code (Common Table 10)", base.DEC, nil, 0x07)
+f.c0_flags   = ProtoField.uint8("wihart.c0.flags", "flags (Common Table 11)", base.HEX)
+f.c0_devid   = ProtoField.uint24("wihart.c0.deviceid", "device ID", base.HEX)
+f.c0_minpresp = ProtoField.uint8("wihart.c0.minpre_resp", "min response preambles", base.DEC)
+f.c0_lastdv  = ProtoField.uint8("wihart.c0.lastdv", "last device variable code", base.DEC)
+f.c0_ccc     = ProtoField.uint16("wihart.c0.ccc", "configuration change counter", base.DEC)
+f.c0_extstat = ProtoField.uint8("wihart.c0.extstatus", "extended field device status (Common Table 17)", base.HEX)
+f.c0_mfr     = ProtoField.uint16("wihart.c0.mfr", "manufacturer ID (Common Table 8)", base.HEX)
+f.c0_pld     = ProtoField.uint16("wihart.c0.distributor", "private label distributor (Common Table 8)", base.HEX)
+f.c0_profile = ProtoField.uint8("wihart.c0.profile", "device profile (Common Table 57)", base.DEC)
+-- 1 Read PV / 3 Read Dynamic Variables
+f.cv_units = ProtoField.uint8("wihart.var.units", "units code (Common Tables)", base.DEC)
+f.cv_pv    = ProtoField.float("wihart.var.pv", "primary variable")
+f.c3_loop  = ProtoField.float("wihart.c3.loop", "loop current (mA)")
+f.cv_sv    = ProtoField.float("wihart.var.sv", "secondary variable")
+f.cv_tv    = ProtoField.float("wihart.var.tv", "tertiary variable")
+f.cv_qv    = ProtoField.float("wihart.var.qv", "quaternary variable")
+-- 9 Read Device Variables with Status
+f.c9_ext    = ProtoField.uint8("wihart.c9.extstatus", "extended device status", base.HEX)
+f.c9_code   = ProtoField.uint8("wihart.c9.code", "device variable code", base.DEC)
+f.c9_class  = ProtoField.uint8("wihart.c9.classification", "classification (Common Table 21)", base.DEC)
+f.c9_units  = ProtoField.uint8("wihart.c9.units", "units code (Common Tables)", base.DEC)
+f.c9_value  = ProtoField.float("wihart.c9.value", "device variable value")
+f.c9_status = ProtoField.uint8("wihart.c9.status", "device variable status", base.HEX)
+f.c9_ts     = ProtoField.uint32("wihart.c9.timestamp", "slot time (1/32 ms)", base.DEC)
+-- 20 Read Long Tag
+f.c20_tag = ProtoField.string("wihart.c20.longtag", "long tag")
+-- 48 Read Additional Device Status
+f.c48_devspec = ProtoField.bytes("wihart.c48.devspecific", "device-specific status (0-5)")
+f.c48_ext    = ProtoField.uint8("wihart.c48.extstatus", "extended field device status (Common Table 17)", base.HEX)
+f.c48_opmode = ProtoField.uint8("wihart.c48.opmode", "device operating mode (Common Table 14)", base.DEC)
+f.c48_std0   = ProtoField.uint8("wihart.c48.std0", "standardized status 0 (Common Table 29)", base.HEX)
+f.c48_std1   = ProtoField.uint8("wihart.c48.std1", "standardized status 1 (Common Table 30)", base.HEX)
+f.c48_sat    = ProtoField.uint8("wihart.c48.analogsat", "analog channel saturated (Common Table 27)", base.HEX)
+f.c48_std2   = ProtoField.uint8("wihart.c48.std2", "standardized status 2 (Common Table 31)", base.HEX)
+f.c48_std3   = ProtoField.uint8("wihart.c48.std3", "standardized status 3 (Common Table 32)", base.HEX)
+f.c48_fixed  = ProtoField.uint8("wihart.c48.analogfixed", "analog channel fixed (Common Table 28)", base.HEX)
+f.c48_devspec2 = ProtoField.bytes("wihart.c48.devspecific2", "device-specific status (14+)")
+
 -- ===========================================================================
 -- advertise length / heuristic helpers (unchanged)
 -- ===========================================================================
@@ -577,6 +680,234 @@ local function try_decrypt(netid, n)
 end
 
 -- ===========================================================================
+-- Decrypted payload: Transport Layer + aggregated HART commands (HCF_SPEC-085
+-- section 9.2, HCF_SPEC-155 command field layouts).
+-- ===========================================================================
+
+local cmd_names = {
+    [0] = "Read Unique Identifier", [1] = "Read Primary Variable",
+    [3] = "Read Dynamic Variables", [9] = "Read Device Variables with Status",
+    [20] = "Read Long Tag", [48] = "Read Additional Device Status",
+    [768] = "Write Join Key", [769] = "Read Join Status",
+    [780] = "Report Neighbor Health List", [781] = "Read Device Nickname Address",
+    [787] = "Report Neighbor Signal Levels", [795] = "Write Timer Interval",
+    [796] = "Read Timer Interval", [799] = "Request Timetable", [800] = "Read Timetable",
+    [801] = "Delete Timetable", [808] = "Read Packet Time-to-Live",
+    [809] = "Write Packet Time-to-Live", [810] = "Read Join Priority",
+    [811] = "Write Join Priority", [814] = "Read Device List Entries",
+    [815] = "Add Device List Table Entry", [816] = "Delete Device List Table Entry",
+    [821] = "Write Network Access Mode", [822] = "Read Network Access Mode",
+    [823] = "Request Session", [833] = "Read Device's Neighbor Health",
+    [847] = "Transfer Network List to White List", [848] = "Generate Key",
+    [849] = "Read Device's Join Key", [850] = "Write Device's Join Key",
+    [851] = "Change Key Now", [855] = "Read Session (Extended)",
+    [860] = "Read Join Key Mode", [861] = "Write Join Key Mode",
+    [862] = "Read Timetable by ID", [961] = "Write Network (Data-Link) Key",
+    [962] = "Write Device Nickname Address", [963] = "Write/Modify Session",
+    [964] = "Delete Session", [965] = "Write/Modify Superframe",
+    [966] = "Delete Superframe", [967] = "Add Link", [968] = "Delete Link",
+    [971] = "Write Neighbor Property Flag", [973] = "Write/Modify Timetable",
+    [979] = "Write Security Level Supported",
+}
+
+-- Per-command field decoders. Each gets (tree, tv, off, en, is_resp): tv is the
+-- decrypted-payload Tvb, [off,en) is this command's data region (after the
+-- response code for responses). All decode only fields that fit (commands may be
+-- truncated), so a short/partial command never overruns.
+local function dec_769(t, tv, off, en, is_resp)  -- response only
+    if not is_resp or off >= en then return end
+    t:add(f.c769_mode, tv(off, 1))
+    if off + 3 <= en then t:add(f.c769_js, tv(off + 1, 2)) end
+    if off + 4 <= en then t:add(f.c769_nbr, tv(off + 3, 1)) end
+    if off + 5 <= en then t:add(f.c769_adv, tv(off + 4, 1)) end
+    if off + 6 <= en then t:add(f.c769_att, tv(off + 5, 1)) end
+    if off + 10 <= en then t:add(f.c769_rt, tv(off + 6, 4)) end
+    if off + 14 <= en then t:add(f.c769_st, tv(off + 10, 4)) end
+end
+local function dec_780(t, tv, off, en, is_resp)
+    if not is_resp then
+        if off + 1 <= en then t:add(f.c780_idx, tv(off, 1)) end
+        if off + 2 <= en then t:add(f.c780_cnt, tv(off + 1, 1)) end
+        return
+    end
+    if off + 1 > en then return end
+    t:add(f.c780_idx, tv(off, 1))
+    local n = 0
+    if off + 2 <= en then t:add(f.c780_cnt, tv(off + 1, 1)); n = tv(off + 1, 1):uint() end
+    if off + 3 <= en then t:add(f.c780_total, tv(off + 2, 1)) end
+    local p = off + 3
+    for i = 1, n do
+        if p + 10 > en then break end
+        local e = t:add(tv(p, 10), string.format("Neighbor %d", i))
+        e:add(f.c780_nick, tv(p, 2))
+        e:add(f.c780_flags, tv(p + 2, 1))
+        e:add(f.c780_rsl, tv(p + 3, 1))
+        e:add(f.c780_txto, tv(p + 4, 2))
+        e:add(f.c780_fail, tv(p + 6, 2))
+        e:add(f.c780_rxfr, tv(p + 8, 2))
+        p = p + 10
+    end
+end
+local function dec_961(t, tv, off, en)
+    if off + 16 <= en then t:add(f.c961_key, tv(off, 16)) end
+    if off + 21 <= en then t:add(f.c961_exec, tv(off + 16, 5)) end
+end
+local function dec_962(t, tv, off, en)
+    if off + 2 <= en then t:add(f.c962_nick, tv(off, 2)) end
+end
+local function dec_963(t, tv, off, en, is_resp)
+    local p = off
+    if p + 1 > en then return end; t:add(f.c963_type, tv(p, 1)); p = p + 1
+    if p + 2 <= en then t:add(f.c963_nick, tv(p, 2)); p = p + 2 else return end
+    if p + 5 <= en then t:add(f.c963_uid, tv(p, 5)); p = p + 5 else return end
+    if p + 4 <= en then t:add(f.c963_ctr, tv(p, 4)); p = p + 4 else return end
+    if p + 16 <= en then t:add(f.c963_key, tv(p, 16)); p = p + 16 else return end
+    if p + 1 <= en then
+        t:add(f.c963_last, tv(p, 1)):append_text(is_resp and " (sessions remaining)" or " (reserved)")
+        p = p + 1
+    end
+    if p + 5 <= en then t:add(f.c963_exec, tv(p, 5)) end
+end
+local function dec_965(t, tv, off, en, is_resp)
+    local p = off
+    if p + 1 > en then return end; t:add(f.c965_sfid, tv(p, 1)); p = p + 1
+    if p + 2 <= en then t:add(f.c965_slots, tv(p, 2)); p = p + 2 else return end
+    if p + 1 <= en then t:add(f.c965_flags, tv(p, 1)); p = p + 1 else return end
+    if p + 1 <= en then
+        t:add(f.c965_last, tv(p, 1)):append_text(is_resp and " (superframes remaining)" or " (reserved)")
+        p = p + 1
+    end
+    if p + 5 <= en then t:add(f.c965_exec, tv(p, 5)) end
+end
+local function dec_967(t, tv, off, en, is_resp)
+    local p = off
+    if p + 1 > en then return end; t:add(f.cL_sfid, tv(p, 1)); p = p + 1
+    if p + 2 <= en then t:add(f.cL_slot, tv(p, 2)); p = p + 2 else return end
+    if p + 1 <= en then t:add(f.cL_choff, tv(p, 1)); p = p + 1 else return end
+    if p + 2 <= en then t:add(f.cL_nick, tv(p, 2)); p = p + 2 else return end
+    if p + 1 <= en then t:add(f.cL_opts, tv(p, 1)); p = p + 1 else return end
+    if p + 1 <= en then t:add(f.cL_type, tv(p, 1)); p = p + 1 else return end
+    if is_resp and p + 2 <= en then t:add(f.cL_rem, tv(p, 2)) end
+end
+local function dec_968(t, tv, off, en, is_resp)
+    local p = off
+    if p + 1 > en then return end; t:add(f.cL_sfid, tv(p, 1)); p = p + 1
+    if p + 2 <= en then t:add(f.cL_slot, tv(p, 2)); p = p + 2 else return end
+    if p + 2 <= en then t:add(f.cL_nick, tv(p, 2)); p = p + 2 else return end
+    if is_resp and p + 2 <= en then t:add(f.cL_rem, tv(p, 2)) end
+end
+-- Universal (HCF_SPEC-127) / Common-Practice decoders. These are READ commands,
+-- so only the RESPONSE carries fields; add_at appends a field at the cursor if
+-- it fits (commands truncate at the end) and returns the new cursor, or nil.
+local function add_at(t, tv, p, en, field, sz)
+    if not p or p + sz > en then return nil end
+    t:add(field, tv(p, sz)); return p + sz
+end
+local function dec_0(t, tv, off, en, is_resp)   -- Read Unique Identifier
+    if not is_resp then return end
+    local p = off
+    p = add_at(t, tv, p, en, f.c0_exp, 1); p = add_at(t, tv, p, en, f.c0_devtype, 2)
+    p = add_at(t, tv, p, en, f.c0_minpreq, 1); p = add_at(t, tv, p, en, f.c0_hartrev, 1)
+    p = add_at(t, tv, p, en, f.c0_devrev, 1); p = add_at(t, tv, p, en, f.c0_swrev, 1)
+    if p and p + 1 <= en then t:add(f.c0_hwrev, tv(p, 1)); t:add(f.c0_sig, tv(p, 1)); p = p + 1 else p = nil end
+    p = add_at(t, tv, p, en, f.c0_flags, 1); p = add_at(t, tv, p, en, f.c0_devid, 3)
+    p = add_at(t, tv, p, en, f.c0_minpresp, 1); p = add_at(t, tv, p, en, f.c0_lastdv, 1)
+    p = add_at(t, tv, p, en, f.c0_ccc, 2); p = add_at(t, tv, p, en, f.c0_extstat, 1)
+    p = add_at(t, tv, p, en, f.c0_mfr, 2); p = add_at(t, tv, p, en, f.c0_pld, 2)
+    add_at(t, tv, p, en, f.c0_profile, 1)
+end
+local function dec_1(t, tv, off, en, is_resp)   -- Read Primary Variable
+    if not is_resp then return end
+    local p = add_at(t, tv, off, en, f.cv_units, 1)
+    add_at(t, tv, p, en, f.cv_pv, 4)
+end
+local function dec_3(t, tv, off, en, is_resp)   -- Read Dynamic Variables + Loop Current
+    if not is_resp then return end
+    local p = add_at(t, tv, off, en, f.c3_loop, 4)
+    p = add_at(t, tv, p, en, f.cv_units, 1); p = add_at(t, tv, p, en, f.cv_pv, 4)
+    p = add_at(t, tv, p, en, f.cv_units, 1); p = add_at(t, tv, p, en, f.cv_sv, 4)
+    p = add_at(t, tv, p, en, f.cv_units, 1); p = add_at(t, tv, p, en, f.cv_tv, 4)
+    p = add_at(t, tv, p, en, f.cv_units, 1); add_at(t, tv, p, en, f.cv_qv, 4)
+end
+local function dec_9(t, tv, off, en, is_resp)   -- Read Device Variables with Status
+    if not is_resp then return end
+    local p = add_at(t, tv, off, en, f.c9_ext, 1)
+    if not p then return end
+    local nslots = math.floor((en - p) / 8)     -- trailing 4-byte timestamp (if any) is < 8
+    for i = 0, nslots - 1 do
+        if p + 8 > en then break end
+        local e = t:add(tv(p, 8), string.format("Slot %d", i))
+        e:add(f.c9_code, tv(p, 1)); e:add(f.c9_class, tv(p + 1, 1)); e:add(f.c9_units, tv(p + 2, 1))
+        e:add(f.c9_value, tv(p + 3, 4)); e:add(f.c9_status, tv(p + 7, 1))
+        p = p + 8
+    end
+    if p + 4 <= en then t:add(f.c9_ts, tv(p, 4)) end
+end
+local function dec_20(t, tv, off, en)           -- Read Long Tag (32 Latin-1 bytes)
+    if off >= en then return end
+    local nb = en - off; if nb > 32 then nb = 32 end
+    local s = tv(off, nb):raw():gsub("[\0 ]+$", "")         -- trim trailing NULs/spaces
+    s = s:gsub("[\128-\255]", function(c)                   -- Latin-1 -> UTF-8 so high
+        local b = c:byte()                                  -- characters render correctly
+        return string.char(0xC0 + math.floor(b / 64), 0x80 + b % 64)
+    end)
+    t:add(f.c20_tag, tv(off, nb), s)
+end
+local function dec_48(t, tv, off, en, is_resp)  -- Read Additional Device Status
+    if not is_resp then return end
+    local p = off
+    if p + 6 <= en then t:add(f.c48_devspec, tv(p, 6)); p = p + 6
+    elseif p < en then t:add(f.c48_devspec, tv(p, en - p)); return end
+    p = add_at(t, tv, p, en, f.c48_ext, 1); p = add_at(t, tv, p, en, f.c48_opmode, 1)
+    p = add_at(t, tv, p, en, f.c48_std0, 1); p = add_at(t, tv, p, en, f.c48_std1, 1)
+    p = add_at(t, tv, p, en, f.c48_sat, 1); p = add_at(t, tv, p, en, f.c48_std2, 1)
+    p = add_at(t, tv, p, en, f.c48_std3, 1); p = add_at(t, tv, p, en, f.c48_fixed, 1)
+    if p and p < en then t:add(f.c48_devspec2, tv(p, en - p)) end
+end
+
+local cmd_decoders = {
+    [0] = dec_0, [1] = dec_1, [3] = dec_3, [9] = dec_9, [20] = dec_20, [48] = dec_48,
+    [769] = dec_769, [780] = dec_780, [961] = dec_961, [962] = dec_962,
+    [963] = dec_963, [965] = dec_965, [967] = dec_967, [968] = dec_968,
+}
+
+-- Walk a decrypted NPDU payload (Transport PDU): transport byte, device/extended
+-- status, then the aggregated commands. tv is the decrypted-payload Tvb.
+local function dissect_tpdu(dtree, tv)
+    local n = tv:len()
+    if n < 3 then return end
+    local tp = tv(0, 1):uint()
+    local tpt = dtree:add(f.tp_byte, tv(0, 1))
+    tpt:add(f.tp_ack, tv(0, 1)); tpt:add(f.tp_resp, tv(0, 1))
+    tpt:add(f.tp_bcast, tv(0, 1)); tpt:add(f.tp_seq, tv(0, 1))
+    local is_resp = bits(tp, 6, 1) == 1
+    dtree:add(f.dev_status, tv(1, 1))
+    dtree:add(f.ext_status, tv(2, 1))
+    local p = 3
+    while p + 3 <= n do
+        local cmd = tv(p, 2):uint()
+        local len = tv(p + 2, 1):uint()
+        if p + 3 + len > n then
+            dtree:add(tv(p, n - p), "[truncated / trailing bytes]")
+            break
+        end
+        local name = cmd_names[cmd]
+        local ct = dtree:add(tv(p, 3 + len),
+            string.format("Command %d%s", cmd, name and (" (" .. name .. ")") or ""))
+        ct:add(f.cmd_id, tv(p, 2))
+        ct:add(f.cmd_len, tv(p + 2, 1))
+        local doff, dend = p + 3, p + 3 + len
+        if is_resp and len >= 1 then
+            ct:add(f.cmd_rc, tv(doff, 1)); doff = doff + 1
+        end
+        if dend > doff then ct:add(f.cmd_data, tv(doff, dend - doff)) end
+        local dec = cmd_decoders[cmd]
+        if dec then pcall(dec, ct, tv, doff, dend, is_resp) end
+        p = dend
+    end
+end
+
+-- ===========================================================================
 -- Dissector
 -- ===========================================================================
 
@@ -703,16 +1034,10 @@ function wihart.dissector(tvb, pinfo, tree)
                 local dtvb = ByteArray.new(hexstr):tvb("Decrypted NPDU payload")
                 local dtree = nwktree:add(f.dec_payload, dtvb()):set_generated()
                 pinfo.cols.info:append(" [decrypted]")
-                -- best-effort: list recognizable HART command ids (03C1/03C2/03C3 etc.)
-                local i = 1
-                while i <= #pt - 2 do
-                    local a, b = pt:byte(i), pt:byte(i + 1)
-                    if a == 0x03 and (b >= 0xC0 and b <= 0xD5) then
-                        dtree:add(f.cmd_id, dtvb(i - 1, 2), a * 256 + b):set_generated()
-                        i = i + 2
-                    else
-                        i = i + 1
-                    end
+                -- Walk the Transport PDU: transport byte, status, aggregated commands.
+                local ok_tp, err_tp = pcall(dissect_tpdu, dtree, dtvb)
+                if not ok_tp then
+                    dtree:add(f.dec_status, "TPDU parse error: " .. tostring(err_tp)):set_generated()
                 end
             end
         end
