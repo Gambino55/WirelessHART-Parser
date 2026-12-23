@@ -318,6 +318,37 @@ local pkttype = { [0] = "ack", "advertise", "keep alive", "disconnect", [7] = "d
 local nickname = { [0xF980] = "Network Manager", [0xF981] = "Gateway" }
 local sectype = { [0] = "session", "join", "handheld" }
 
+-- Device model catalog (shared with MeshLens). Optional: a tab-separated file
+-- "wihart_devices.tsv"  (mfr<TAB>devtype<TAB>manufacturer<TAB>model)  generated
+-- from the HART DD library by build_wihart_catalog.py. Drop it next to this
+-- plugin (or in the Wireshark profile dir) and Command 0 shows the device
+-- model. If the file is absent the dissector behaves exactly as before.
+local dev_catalog = {}
+local function load_dev_catalog()
+    local cands = {}
+    local function add(ok, p) if ok and p and p ~= "" then cands[#cands + 1] = p end end
+    local function try(fn) return pcall(fn) end
+    add(try(function() return Dir.personal_plugins_path() .. "/wihart_devices.tsv" end))
+    add(try(function() return Dir.global_plugins_path() .. "/wihart_devices.tsv" end))
+    add(try(function() return persconffile_path("wihart_devices.tsv") end))
+    for _, path in ipairs(cands) do
+        local fh = io.open(path, "r")
+        if fh then
+            for line in fh:lines() do
+                local mfr, dev, mname, model = line:match("^(%x+)\t(%x+)\t([^\t]*)\t(.*)$")
+                if mfr and dev then
+                    model = (model or ""):gsub("\r$", "")
+                    local key = string.format("%04x/%04x", tonumber(mfr, 16), tonumber(dev, 16))
+                    dev_catalog[key] = { mfr = mname or "", model = model }
+                end
+            end
+            fh:close()
+            break
+        end
+    end
+end
+pcall(load_dev_catalog)
+
 local function channel_list(tvb, off, n)
     local chans = {}
     for i = 0, n - 1 do
@@ -466,6 +497,7 @@ f.c0_extstat = ProtoField.uint8("wihart.c0.extstatus", "extended field device st
 f.c0_mfr     = ProtoField.uint16("wihart.c0.mfr", "manufacturer ID (Common Table 8)", base.HEX)
 f.c0_pld     = ProtoField.uint16("wihart.c0.distributor", "private label distributor (Common Table 8)", base.HEX)
 f.c0_profile = ProtoField.uint8("wihart.c0.profile", "device profile (Common Table 57)", base.DEC)
+f.c0_model   = ProtoField.string("wihart.c0.model", "device model (from catalog)")
 -- 1 Read PV / 3 Read Dynamic Variables
 f.cv_units = ProtoField.uint8("wihart.var.units", "units code (Common Tables)", base.DEC)
 f.cv_pv    = ProtoField.float("wihart.var.pv", "primary variable")
@@ -806,15 +838,25 @@ end
 local function dec_0(t, tv, off, en, is_resp)   -- Read Unique Identifier
     if not is_resp then return end
     local p = off
-    p = add_at(t, tv, p, en, f.c0_exp, 1); p = add_at(t, tv, p, en, f.c0_devtype, 2)
+    p = add_at(t, tv, p, en, f.c0_exp, 1)
+    local devtype; if p and p + 2 <= en then devtype = tv(p, 2):uint() end
+    p = add_at(t, tv, p, en, f.c0_devtype, 2)
     p = add_at(t, tv, p, en, f.c0_minpreq, 1); p = add_at(t, tv, p, en, f.c0_hartrev, 1)
     p = add_at(t, tv, p, en, f.c0_devrev, 1); p = add_at(t, tv, p, en, f.c0_swrev, 1)
     if p and p + 1 <= en then t:add(f.c0_hwrev, tv(p, 1)); t:add(f.c0_sig, tv(p, 1)); p = p + 1 else p = nil end
     p = add_at(t, tv, p, en, f.c0_flags, 1); p = add_at(t, tv, p, en, f.c0_devid, 3)
     p = add_at(t, tv, p, en, f.c0_minpresp, 1); p = add_at(t, tv, p, en, f.c0_lastdv, 1)
     p = add_at(t, tv, p, en, f.c0_ccc, 2); p = add_at(t, tv, p, en, f.c0_extstat, 1)
+    local mfr; if p and p + 2 <= en then mfr = tv(p, 2):uint() end
     p = add_at(t, tv, p, en, f.c0_mfr, 2); p = add_at(t, tv, p, en, f.c0_pld, 2)
     add_at(t, tv, p, en, f.c0_profile, 1)
+    if devtype and mfr then
+        local e = dev_catalog[string.format("%04x/%04x", mfr, devtype)]
+        if e then
+            local label = (e.mfr ~= "" and (e.mfr .. " ") or "") .. e.model
+            t:add(f.c0_model, tv(off, 0), label):set_generated()
+        end
+    end
 end
 local function dec_1(t, tv, off, en, is_resp)   -- Read Primary Variable
     if not is_resp then return end
