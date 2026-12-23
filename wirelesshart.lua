@@ -452,6 +452,12 @@ f.c780_rsl  = ProtoField.int8("wihart.c780.rsl", "mean RSL (dBm)", base.DEC)
 f.c780_txto = ProtoField.uint16("wihart.c780.txto", "packets transmitted to", base.DEC)
 f.c780_fail = ProtoField.uint16("wihart.c780.failed", "failed transmits (no ACK)", base.DEC)
 f.c780_rxfr = ProtoField.uint16("wihart.c780.rxfrom", "packets received from", base.DEC)
+-- 787 Report Neighbor Signal Levels
+f.c787_idx  = ProtoField.uint8("wihart.c787.index", "neighbor table index", base.DEC)
+f.c787_cnt  = ProtoField.uint8("wihart.c787.entries", "neighbor entries", base.DEC)
+f.c787_total = ProtoField.uint8("wihart.c787.total", "total neighbors", base.DEC)
+f.c787_nick = ProtoField.uint16("wihart.c787.nick", "neighbor nickname", base.HEX, nickname)
+f.c787_rsl  = ProtoField.int8("wihart.c787.rsl", "neighbor RSL (dBm)", base.DEC)
 -- 961 Write Network (Data-Link) Key
 f.c961_key  = ProtoField.bytes("wihart.c961.key", "network (data-link) key")
 f.c961_exec = ProtoField.bytes("wihart.c961.exec", "execution time (ASN)")
@@ -780,6 +786,25 @@ local function dec_780(t, tv, off, en, is_resp)
         p = p + 10
     end
 end
+local function dec_787(t, tv, off, en, is_resp)  -- Report Neighbor Signal Levels
+    if not is_resp then
+        if off + 1 <= en then t:add(f.c787_cnt, tv(off, 1)) end  -- request: entries to read
+        return
+    end
+    if off + 1 > en then return end
+    t:add(f.c787_idx, tv(off, 1))
+    local n = 0
+    if off + 2 <= en then t:add(f.c787_cnt, tv(off + 1, 1)); n = tv(off + 1, 1):uint() end
+    if off + 3 <= en then t:add(f.c787_total, tv(off + 2, 1)) end
+    local p = off + 3
+    for i = 1, n do
+        if p + 3 > en then break end
+        local e = t:add(tv(p, 3), string.format("Neighbor %d", i))
+        e:add(f.c787_nick, tv(p, 2))
+        e:add(f.c787_rsl, tv(p + 2, 1))
+        p = p + 3
+    end
+end
 local function dec_961(t, tv, off, en)
     if off + 16 <= en then t:add(f.c961_key, tv(off, 16)) end
     if off + 21 <= en then t:add(f.c961_exec, tv(off + 16, 5)) end
@@ -909,7 +934,7 @@ end
 
 local cmd_decoders = {
     [0] = dec_0, [1] = dec_1, [3] = dec_3, [9] = dec_9, [20] = dec_20, [48] = dec_48,
-    [769] = dec_769, [780] = dec_780, [961] = dec_961, [962] = dec_962,
+    [769] = dec_769, [780] = dec_780, [787] = dec_787, [961] = dec_961, [962] = dec_962,
     [963] = dec_963, [965] = dec_965, [967] = dec_967, [968] = dec_968,
 }
 
