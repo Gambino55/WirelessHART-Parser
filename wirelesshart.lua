@@ -458,6 +458,21 @@ f.c787_cnt  = ProtoField.uint8("wihart.c787.entries", "neighbor entries", base.D
 f.c787_total = ProtoField.uint8("wihart.c787.total", "total neighbors", base.DEC)
 f.c787_nick = ProtoField.uint16("wihart.c787.nick", "neighbor nickname", base.HEX, nickname)
 f.c787_rsl  = ProtoField.int8("wihart.c787.rsl", "neighbor RSL (dBm)", base.DEC)
+-- 779 Report Device Health (response only; periodically published to the NM)
+f.c779_gen    = ProtoField.uint16("wihart.c779.pkts_generated", "packets generated", base.DEC)
+f.c779_term   = ProtoField.uint16("wihart.c779.pkts_terminated", "packets terminated", base.DEC)
+f.c779_dllmic = ProtoField.uint8("wihart.c779.dll_mic_fail", "data-link MIC failures", base.DEC)
+f.c779_nwkmic = ProtoField.uint8("wihart.c779.nwk_mic_fail", "network (session) MIC failures", base.DEC)
+f.c779_power  = ProtoField.uint8("wihart.c779.power", "power status (Common Table 58)", base.DEC)
+f.c779_crc    = ProtoField.uint8("wihart.c779.crc_err", "CRC errors", base.DEC)
+f.c779_nonce  = ProtoField.uint8("wihart.c779.nonce_miss", "unicast nonce counter values not received", base.DEC)
+f.c779_qmax   = ProtoField.uint8("wihart.c779.queue_max", "max packet buffer queue length", base.DEC)
+f.c779_qavg   = ProtoField.float("wihart.c779.queue_avg", "average packet buffer queue length")
+f.c779_lat    = ProtoField.uint32("wihart.c779.latency_avg", "average latency from NM/GW (1/32 ms)", base.DEC)
+f.c779_latvar = ProtoField.uint32("wihart.c779.latency_var", "latency variance (1/32 ms)", base.DEC)
+f.c779_timely = ProtoField.uint32("wihart.c779.timely", "timely packets received", base.DEC)
+f.c779_late   = ProtoField.uint32("wihart.c779.late", "late or lost packets", base.DEC)
+f.c779_unksess = ProtoField.uint8("wihart.c779.unknown_session", "packets with unknown session", base.DEC)
 -- 961 Write Network (Data-Link) Key
 f.c961_key  = ProtoField.bytes("wihart.c961.key", "network (data-link) key")
 f.c961_exec = ProtoField.bytes("wihart.c961.exec", "execution time (ASN)")
@@ -725,12 +740,16 @@ end
 local cmd_names = {
     [0] = "Read Unique Identifier", [1] = "Read Primary Variable",
     [3] = "Read Dynamic Variables", [9] = "Read Device Variables with Status",
+    [15] = "Read Device Information",
     [20] = "Read Long Tag", [48] = "Read Additional Device Status",
     [768] = "Write Join Key", [769] = "Read Join Status",
+    [777] = "Read Wireless Device Capabilities", [779] = "Report Device Health",
     [780] = "Report Neighbor Health List", [781] = "Read Device Nickname Address",
-    [787] = "Report Neighbor Signal Levels", [795] = "Write Timer Interval",
+    [787] = "Report Neighbor Signal Levels", [793] = "Write RTC Time Mapping",
+    [795] = "Write Timer Interval",
     [796] = "Read Timer Interval", [799] = "Request Timetable", [800] = "Read Timetable",
-    [801] = "Delete Timetable", [808] = "Read Packet Time-to-Live",
+    [801] = "Delete Timetable", [805] = "Write CCA Mode",
+    [808] = "Read Packet Time-to-Live",
     [809] = "Write Packet Time-to-Live", [810] = "Read Join Priority",
     [811] = "Write Join Priority", [814] = "Read Device List Entries",
     [815] = "Add Device List Table Entry", [816] = "Delete Device List Table Entry",
@@ -745,7 +764,7 @@ local cmd_names = {
     [964] = "Delete Session", [965] = "Write/Modify Superframe",
     [966] = "Delete Superframe", [967] = "Add Link", [968] = "Delete Link",
     [971] = "Write Neighbor Property Flag", [973] = "Write/Modify Timetable",
-    [979] = "Write Security Level Supported",
+    [974] = "Write/Modify Route", [979] = "Write Security Level Supported",
 }
 
 -- Per-command field decoders. Each gets (tree, tv, off, en, is_resp): tv is the
@@ -931,10 +950,28 @@ local function dec_48(t, tv, off, en, is_resp)  -- Read Additional Device Status
     p = add_at(t, tv, p, en, f.c48_std3, 1); p = add_at(t, tv, p, en, f.c48_fixed, 1)
     if p and p < en then t:add(f.c48_devspec2, tv(p, en - p)) end
 end
+local function dec_779(t, tv, off, en, is_resp)  -- Report Device Health (response only)
+    if not is_resp then return end
+    local p = off
+    p = add_at(t, tv, p, en, f.c779_gen, 2)
+    p = add_at(t, tv, p, en, f.c779_term, 2)
+    p = add_at(t, tv, p, en, f.c779_dllmic, 1)
+    p = add_at(t, tv, p, en, f.c779_nwkmic, 1)
+    p = add_at(t, tv, p, en, f.c779_power, 1)
+    p = add_at(t, tv, p, en, f.c779_crc, 1)
+    p = add_at(t, tv, p, en, f.c779_nonce, 1)
+    p = add_at(t, tv, p, en, f.c779_qmax, 1)
+    p = add_at(t, tv, p, en, f.c779_qavg, 4)
+    p = add_at(t, tv, p, en, f.c779_lat, 4)
+    p = add_at(t, tv, p, en, f.c779_latvar, 4)
+    p = add_at(t, tv, p, en, f.c779_timely, 4)
+    p = add_at(t, tv, p, en, f.c779_late, 4)
+    add_at(t, tv, p, en, f.c779_unksess, 1)
+end
 
 local cmd_decoders = {
     [0] = dec_0, [1] = dec_1, [3] = dec_3, [9] = dec_9, [20] = dec_20, [48] = dec_48,
-    [769] = dec_769, [780] = dec_780, [787] = dec_787, [961] = dec_961, [962] = dec_962,
+    [769] = dec_769, [779] = dec_779, [780] = dec_780, [787] = dec_787, [961] = dec_961, [962] = dec_962,
     [963] = dec_963, [965] = dec_965, [967] = dec_967, [968] = dec_968,
 }
 
